@@ -1,0 +1,1907 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 yinx0918-bot
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Kiosk Flow Simulator</title>
+    <style>
+      :root {
+        --ink: #292d29;
+        --sub: #75796e;
+        --paper: #f4f1e9;
+        --white: #fffefa;
+        --line: #dedfd5;
+        --gold: #ad8351;
+        --green: #344b3d;
+        --pale: #e8eee7;
+        --red: #a14637;
+        --shadow: 0 16px 60px #17271712;
+        font-family: Arial, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+        color: var(--ink);
+        background: #e7e9e3;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 3px;
+      }
+      .toolbar {
+        height: 68px;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        padding: 0 26px;
+        background: var(--white);
+        border-bottom: 1px solid var(--line);
+        position: sticky;
+        top: 0;
+        z-index: 9;
+      }
+      .brand {
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        white-space: nowrap;
+      }
+      .nav {
+        display: flex;
+        gap: 4px;
+      }
+      .nav button {
+        border: 0;
+        background: transparent;
+        padding: 12px 15px;
+        border-radius: 6px;
+        font-size: 13px;
+        color: var(--sub);
+      }
+      .nav button.on {
+        background: var(--green);
+        color: #fff;
+      }
+      .labtag {
+        margin-left: auto;
+        font-size: 11px;
+        background: #f0e5d1;
+        color: #705229;
+        padding: 6px 9px;
+        border-radius: 4px;
+        white-space: nowrap;
+      }
+      .labbar {
+        padding: 13px 30px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 12px;
+        flex-wrap: wrap;
+      }
+      .labbar select {
+        border: 1px solid #c9cfc4;
+        background: white;
+        border-radius: 6px;
+        padding: 7px;
+        max-width: 250px;
+      }
+      .smallbtn {
+        border: 1px solid var(--line);
+        background: var(--white);
+        border-radius: 5px;
+        padding: 8px 12px;
+        font-size: 12px;
+      }
+      .viewport {
+        width: min(1280px, calc(100vw - 52px));
+        margin: 0 auto 24px;
+        aspect-ratio: 16/9;
+        box-shadow: var(--shadow);
+        border: 1px solid #d0d5ca;
+        overflow: hidden;
+        border-radius: 10px;
+        background: var(--paper);
+        container-type: inline-size;
+      }
+      .kiosk {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        padding: 3cqw 4cqw;
+        position: relative;
+      }
+      .khead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding-bottom: 2cqw;
+        border-bottom: 1px solid #d4d6ca;
+      }
+      .logo {
+        font-size: 1.9cqw;
+        font-family: Georgia, "Noto Serif CJK JP", serif;
+        letter-spacing: 0.18em;
+        display: flex;
+        align-items: center;
+        gap: 1cqw;
+      }
+      .sig {
+        width: 2.8cqw;
+        height: 2.8cqw;
+        border: 1px solid var(--gold);
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: var(--gold);
+        font-size: 1.1cqw;
+      }
+      .site {
+        font-size: 0.95cqw;
+        letter-spacing: 0.13em;
+        color: var(--sub);
+        text-align: right;
+      }
+      .content {
+        flex: 1;
+        min-height: 0;
+        padding-top: 2.4cqw;
+        display: flex;
+        flex-direction: column;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 4cqw;
+        height: 100%;
+        align-items: center;
+      }
+      .eyebrow {
+        font-size: 0.95cqw;
+        letter-spacing: 0.24em;
+        color: var(--gold);
+        font-weight: 600;
+        margin-bottom: 1.5cqw;
+      }
+      .hero h1 {
+        font-family: Georgia, "Noto Serif CJK JP", "Noto Serif CJK SC", serif;
+        font-size: 3.6cqw;
+        line-height: 1.55;
+        font-weight: 500;
+        letter-spacing: 0.03em;
+        margin: 0.5cqw 0 1.5cqw;
+      }
+      .hero p {
+        font-size: 1.25cqw;
+        line-height: 1.9;
+        color: var(--sub);
+        max-width: 40cqw;
+      }
+      .primary {
+        border: 0;
+        background: var(--green);
+        color: white;
+        border-radius: 5px;
+        padding: 1.2cqw 2.3cqw;
+        font-size: 1.35cqw;
+        min-height: 4.2cqw;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2cqw;
+      }
+      .secondary {
+        border: 1px solid #bec6b7;
+        background: transparent;
+        border-radius: 5px;
+        padding: 1.15cqw 1.9cqw;
+        font-size: 1.15cqw;
+        min-height: 4cqw;
+        color: var(--ink);
+      }
+      .actions {
+        display: flex;
+        gap: 1cqw;
+        align-items: center;
+        margin-top: 1.5cqw;
+      }
+      .palmstage {
+        height: 30cqw;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(
+          ellipse at center,
+          #e4e7d980,
+          transparent 68%
+        );
+      }
+      .palmstage:before {
+        content: "";
+        position: absolute;
+        width: 25cqw;
+        height: 25cqw;
+        border: 1px solid #c7cbbf;
+        border-radius: 50%;
+      }
+      .palmstage:after {
+        content: "";
+        position: absolute;
+        width: 20cqw;
+        height: 20cqw;
+        border: 1px dashed #d6d3c7;
+        border-radius: 50%;
+      }
+      .palmstage svg {
+        height: 29cqw;
+        width: 27cqw;
+        position: relative;
+        z-index: 1;
+      }
+      .demo-marker {
+        position: absolute;
+        bottom: 0.1cqw;
+        color: var(--sub);
+        font-size: 0.85cqw;
+        text-align: center;
+        letter-spacing: 0.05em;
+      }
+      .kfoot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.86cqw;
+        color: var(--sub);
+        padding-top: 1.5cqw;
+        gap: 10px;
+      }
+      .kfoot b {
+        color: var(--gold);
+        font-weight: 500;
+      }
+      .stepdots {
+        display: flex;
+        gap: 0.4cqw;
+      }
+      .stepdots i {
+        height: 0.35cqw;
+        width: 1.5cqw;
+        background: #d2d8cb;
+        border-radius: 1cqw;
+      }
+      .stepdots i.active {
+        background: var(--gold);
+      }
+      .page-title {
+        font-family: Georgia, "Noto Serif CJK JP", serif;
+        font-weight: 500;
+        font-size: 2.5cqw;
+        margin: 0 0 0.8cqw;
+      }
+      .lead {
+        font-size: 1.12cqw;
+        color: var(--sub);
+        line-height: 1.7;
+        margin: 0 0 1.7cqw;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.4cqw;
+      }
+      .card {
+        background: var(--white);
+        border: 1px solid var(--line);
+        padding: 1.7cqw;
+        border-radius: 8px;
+      }
+      .langgrid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.3cqw;
+        margin-top: 2cqw;
+      }
+      .langbtn {
+        background: var(--white);
+        border: 1px solid var(--line);
+        padding: 2cqw;
+        text-align: left;
+        min-height: 8cqw;
+        border-radius: 7px;
+        font-size: 1.8cqw;
+      }
+      .langbtn small {
+        display: block;
+        font-size: 1cqw;
+        color: var(--sub);
+        margin-top: 0.7cqw;
+      }
+      .langbtn:hover {
+        border-color: var(--gold);
+        background: #f7f0e1;
+      }
+      .checkrow {
+        display: flex;
+        gap: 1cqw;
+        font-size: 1.2cqw;
+        line-height: 1.7;
+        margin: 1.2cqw 0;
+        align-items: flex-start;
+      }
+      .checkrow input {
+        width: 1.8cqw;
+        height: 1.8cqw;
+        accent-color: var(--green);
+        flex-shrink: 0;
+      }
+      .note {
+        font-size: 1cqw;
+        line-height: 1.7;
+        color: var(--sub);
+      }
+      .price {
+        font-size: 4cqw;
+        font-family: Georgia, serif;
+        margin: 0.6cqw 0;
+      }
+      .price small {
+        font-size: 1cqw;
+        font-family: Arial;
+      }
+      .badge {
+        display: inline-block;
+        background: var(--pale);
+        border: 1px solid #cdd9cb;
+        color: var(--green);
+        border-radius: 20px;
+        padding: 5px 10px;
+        font-size: 11px;
+        line-height: 1.4;
+      }
+      .badge.warn {
+        background: #fbf0dc;
+        border-color: #e8d6ac;
+        color: #856029;
+      }
+      .badge.error {
+        background: #f7e7df;
+        border-color: #e1c6ba;
+        color: var(--red);
+      }
+      .device-list {
+        font-size: 1.2cqw;
+        line-height: 2.4;
+      }
+      .coinrow {
+        display: flex;
+        gap: 1cqw;
+        margin: 1.2cqw 0;
+      }
+      .coin {
+        border: 1px solid #c9c8b9;
+        background: #e9e5d7;
+        width: 5.4cqw;
+        height: 5.4cqw;
+        border-radius: 50%;
+        font-family: Georgia, serif;
+        font-size: 1.8cqw;
+      }
+      .notice {
+        padding: 1.2cqw 1.5cqw;
+        background: #f3e8d1;
+        border-left: 3px solid var(--gold);
+        font-size: 1.12cqw;
+        line-height: 1.7;
+        margin: 1cqw 0;
+      }
+      .errorbox {
+        background: #f4e6de;
+        border-color: #ab6b4f;
+      }
+      .scanbox {
+        height: 26cqw;
+        background: #e9ede4;
+        border: 1px solid #ccd6c7;
+        border-radius: 10px;
+        position: relative;
+        overflow: hidden;
+      }
+      .scanbox .palmstage {
+        height: 25cqw;
+      }
+      .scanbox .palmstage svg {
+        height: 23cqw;
+      }
+      .scanbox .palmstage:before {
+        width: 22cqw;
+        height: 22cqw;
+      }
+      .scanbox .palmstage:after {
+        width: 17cqw;
+        height: 17cqw;
+      }
+      .scanline {
+        position: absolute;
+        left: 12%;
+        right: 12%;
+        top: 15%;
+        height: 2px;
+        background: var(--gold);
+        box-shadow: 0 0 25px #bd945d;
+        animation: scan 2s ease-in-out infinite;
+        z-index: 3;
+      }
+      @keyframes scan {
+        50% {
+          top: 85%;
+        }
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.8cqw;
+        margin: 1.2cqw 0;
+      }
+      .metric {
+        padding: 0.8cqw;
+        background: #eef1e8;
+        border-radius: 5px;
+        font-size: 0.9cqw;
+        color: var(--sub);
+      }
+      .metric b {
+        display: block;
+        color: var(--green);
+        font-size: 1.2cqw;
+        margin-top: 0.3cqw;
+      }
+      .progress {
+        height: 5px;
+        background: #dbe0d4;
+        border-radius: 8px;
+        overflow: hidden;
+        margin: 1.5cqw 0;
+      }
+      .progress span {
+        display: block;
+        background: var(--gold);
+        width: 100%;
+        height: 100%;
+        animation: progress 1.6s ease;
+      }
+      @keyframes progress {
+        from {
+          width: 0;
+        }
+      }
+      .keywords {
+        display: flex;
+        gap: 0.8cqw;
+        margin: 1cqw 0;
+      }
+      .keyword {
+        font-family: Georgia, "Noto Serif CJK JP", serif;
+        font-size: 1.8cqw;
+        border-bottom: 2px solid #bf9a6a;
+        padding: 0.6cqw 1cqw;
+      }
+      .report-mini {
+        width: 20cqw;
+        background: #fffdf8;
+        border: 1px solid #d3cec0;
+        padding: 1.4cqw 1.5cqw;
+        box-shadow: 0 10px 25px #2222220b;
+        margin: auto;
+        max-height: 32cqw;
+        overflow: hidden;
+        text-align: center;
+        font-size: 0.9cqw;
+      }
+      .report-mini h3 {
+        font-family: Georgia, "Noto Serif CJK JP", serif;
+        letter-spacing: 0.1em;
+        font-size: 1.5cqw;
+        font-weight: 500;
+      }
+      .report-mini .lines {
+        border-top: 1px solid #bab6a9;
+        margin: 0.6cqw 0;
+      }
+      .report-mini p {
+        font-size: 0.83cqw;
+        line-height: 1.8;
+        text-align: left;
+      }
+      .report-mini svg {
+        height: 6cqw;
+        width: 6cqw;
+      }
+      .codebox {
+        padding: 1cqw;
+        border: 1px dashed #c6cabb;
+        margin: 0.8cqw 0;
+        font-family: monospace;
+        color: var(--sub);
+        font-size: 0.9cqw;
+      }
+      .session-log {
+        width: calc(100% - 48px);
+        max-width: 1100px;
+        margin: 0 auto 32px;
+      }
+      .ophead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      .ophead h2 {
+        font-size: 25px;
+        margin: 0 0 6px;
+      }
+      .ophead p {
+        font-size: 13px;
+        color: var(--sub);
+        margin: 0;
+      }
+      .panel {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        margin-bottom: 18px;
+        padding: 22px;
+      }
+      .panel h3 {
+        font-size: 15px;
+        margin: 0 0 14px;
+      }
+      .panel p {
+        font-size: 13px;
+        line-height: 1.8;
+        color: var(--sub);
+      }
+      .tablewrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th {
+        text-align: left;
+        color: var(--sub);
+        font-weight: 600;
+        background: #f6f7f2;
+      }
+      td,
+      th {
+        padding: 12px 10px;
+        border-bottom: 1px solid #eaede4;
+        white-space: nowrap;
+      }
+      .opbutton {
+        border: 0;
+        background: var(--green);
+        color: #fff;
+        padding: 11px 17px;
+        border-radius: 5px;
+        font-size: 12px;
+      }
+      .phonewrap {
+        max-width: 1050px;
+        margin: 5px auto 40px;
+        display: grid;
+        grid-template-columns: 1fr 400px;
+        gap: 65px;
+        align-items: start;
+      }
+      .phoneintro {
+        padding-top: 55px;
+      }
+      .phoneintro h2 {
+        font-size: 36px;
+        font-family: Georgia, "Noto Serif CJK SC", serif;
+        font-weight: 500;
+      }
+      .phoneintro p {
+        line-height: 1.9;
+        color: var(--sub);
+        font-size: 14px;
+      }
+      .phone {
+        border: 8px solid #303730;
+        border-radius: 35px;
+        background: var(--paper);
+        padding: 22px;
+        box-shadow: var(--shadow);
+      }
+      .phone .notch {
+        height: 7px;
+        width: 65px;
+        background: #343a31;
+        border-radius: 20px;
+        margin: -9px auto 26px;
+      }
+      .phone h2 {
+        font-family: Georgia, "Noto Serif CJK JP", serif;
+        font-size: 25px;
+        font-weight: 500;
+        line-height: 1.6;
+      }
+      .phone h3 {
+        font-size: 15px;
+      }
+      .phone p {
+        font-size: 13px;
+        line-height: 1.95;
+        color: #697162;
+      }
+      .phone .section {
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+        margin-top: 20px;
+      }
+      .toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 100;
+        background: #293a2f;
+        color: white;
+        padding: 14px 25px;
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        font-size: 13px;
+        max-width: 80%;
+        line-height: 1.7;
+      }
+      .modalveil {
+        position: fixed;
+        inset: 0;
+        background: #17251870;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 30px;
+      }
+      .modal {
+        width: 760px;
+        max-width: 100%;
+        max-height: 85vh;
+        overflow: auto;
+        background: #fffefa;
+        border-radius: 12px;
+        padding: 30px;
+      }
+      .modal h2 {
+        margin-top: 0;
+        font-size: 22px;
+      }
+      .modal p {
+        font-size: 13px;
+        line-height: 1.8;
+      }
+      .modal pre {
+        white-space: pre-wrap;
+        word-break: break-word;
+        background: #f0f3eb;
+        border-radius: 6px;
+        padding: 18px;
+        font-size: 12px;
+        line-height: 1.7;
+        max-height: 45vh;
+        overflow: auto;
+      }
+      .muted {
+        color: var(--sub);
+      }
+      .empty {
+        padding: 35px;
+        text-align: center;
+        color: var(--sub);
+        line-height: 1.9;
+        font-size: 13px;
+      }
+      .link {
+        border: 0;
+        background: none;
+        color: var(--green);
+        text-decoration: underline;
+        font-size: 12px;
+      }
+      @media (max-width: 1050px) {
+        .toolbar {
+          gap: 10px;
+          padding: 0 12px;
+          height: auto;
+          min-height: 64px;
+          flex-wrap: wrap;
+          padding-top: 10px;
+          padding-bottom: 10px;
+        }
+        .nav button {
+          padding: 10px;
+          font-size: 12px;
+        }
+        .brand {
+          font-size: 13px;
+        }
+        .labtag {
+          font-size: 9px;
+        }
+        .phonewrap {
+          padding: 20px;
+          gap: 30px;
+        }
+      }
+      @media (max-width: 650px) {
+        .brand {
+          width: 100%;
+        }
+        .nav {
+          width: 100%;
+          overflow: auto;
+        }
+        .labtag {
+          position: absolute;
+          top: 12px;
+          right: 12px;
+        }
+        .labbar {
+          padding: 12px;
+        }
+        .viewport {
+          width: calc(100vw - 18px);
+          border-radius: 5px;
+        }
+        .session-log {
+          width: calc(100% - 18px);
+        }
+        .ophead {
+          align-items: flex-start;
+        }
+        .phonewrap {
+          display: flex;
+          flex-direction: column;
+        }
+        .phoneintro {
+          padding-top: 0;
+        }
+        .phone {
+          width: 100%;
+          max-width: 400px;
+          margin: auto;
+        }
+        .modal {
+          padding: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="overlay"></div>
+    <div id="toasts" role="status"></div>
+    <script>
+      "use strict";
+      const KEY = "kiosk-flow-simulator.v1";
+      const PRICE = 800;
+      const isChinese = navigator.language.toLowerCase().startsWith("zh");
+      const shell = isChinese
+        ? {
+            kiosk: "终端",
+            log: "操作记录",
+            report: "报告预览",
+            scenario: "故障场景",
+            reset: "重置本次会话",
+            demo: "模拟演示",
+            close: "关闭",
+            offline: "断网",
+            normal: "正常",
+            timeout: "报告生成超时",
+            paper: "缺纸",
+            paymentUnknown: "支付结果不明",
+            printUnknown: "打印结果不明",
+            quality: "采集质量不合格",
+            logTitle: "会话与事件",
+            logCopy: "此浏览器保存的合成订单和状态变更。",
+            export: "导出 JSON",
+            clear: "清除记录",
+            orders: "会话",
+            events: "近期事件",
+            order: "编号",
+            paid: "投入 / 退款",
+            state: "订单状态",
+            printing: "打印状态",
+            time: "时间（UTC）",
+            event: "事件",
+            reference: "关联值",
+            empty: "还没有模拟记录。",
+            storageUnavailable: "浏览器拒绝本地存储。本次演示仅在内存中运行。",
+            clearTitle: "清除本地模拟记录？",
+            clearHelp: "请先导出需要保留的记录。",
+            unknownTitle: "请先核对模拟结果",
+            unknownReset: "确认支付或打印结果后，再开始下一次会话。",
+            paidTitle: "当前模拟会话已付款",
+            paidReset: "先模拟退款，再开始新的会话。",
+            refundReset: "模拟退款并重置",
+            overpayment: "模拟退回硬币。投入金额超过剩余应付金额。",
+            cashStarted: "已选择现金。请继续投币，或取消后重新选择。",
+            offlinePayment: "断网时可使用模拟现金。",
+            noPaper: "缺纸时暂停收款。",
+            reconcile: "人工核对",
+            reconcileHelp: "确认模拟结果后继续原会话。",
+            confirmPayment: "模拟确认已付款",
+            confirmPrint: "模拟确认已打印",
+            reportTitle: "报告预览",
+            reportHelp: "打开一份合成报告，或在终端中生成一份新样例。",
+            back: "返回终端",
+          }
+        : {
+            kiosk: "Kiosk",
+            log: "Session log",
+            report: "Report preview",
+            scenario: "Scenario",
+            reset: "Reset session",
+            demo: "Simulation",
+            close: "Close",
+            offline: "Network offline",
+            normal: "Normal",
+            timeout: "Report generation timeout",
+            paper: "Printer out of paper",
+            paymentUnknown: "Unknown payment outcome",
+            printUnknown: "Unknown print outcome",
+            quality: "Poor capture quality",
+            logTitle: "Sessions and events",
+            logCopy: "Synthetic orders and transitions stored in this browser.",
+            export: "Export JSON",
+            clear: "Clear records",
+            orders: "Sessions",
+            events: "Recent events",
+            order: "ID",
+            paid: "Paid / refunded",
+            state: "Order state",
+            printing: "Print state",
+            time: "Time (UTC)",
+            event: "Event",
+            reference: "Reference",
+            empty: "No simulated records yet.",
+            storageUnavailable:
+              "Local storage is unavailable. The simulator is running in memory.",
+            clearTitle: "Clear the local simulation?",
+            clearHelp: "Export any records you want to keep first.",
+            unknownTitle: "Reconcile this session before resetting",
+            unknownReset:
+              "Confirm the simulated payment or print outcome to continue.",
+            paidTitle: "This simulated session is paid",
+            paidReset: "Simulate a refund before starting a new session.",
+            refundReset: "Simulate refund and reset",
+            overpayment:
+              "Simulated coin return. The coin exceeds the remaining balance.",
+            cashStarted:
+              "Cash payment has started. Continue with coins or cancel the session.",
+            offlinePayment: "Use simulated cash while offline.",
+            noPaper: "Payment pauses while the printer is out of paper.",
+            reconcile: "Manual reconciliation",
+            reconcileHelp:
+              "Confirm the simulated outcome to resume the original session.",
+            confirmPayment: "Confirm simulated payment",
+            confirmPrint: "Confirm simulated print",
+            reportTitle: "Report preview",
+            reportHelp:
+              "Open a synthetic report, or generate a new sample in the kiosk.",
+            back: "Back to kiosk",
+          };
+      const escapeHTML = (v) =>
+        String(v ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const $ = (s) => document.querySelector(s);
+      const uid = (p) =>
+        p +
+        "-" +
+        Date.now().toString(36) +
+        "-" +
+        Math.random().toString(36).slice(2, 6);
+      const emptyStore = () => ({ orders: [], logs: [] });
+      let storageAvailable = true;
+
+      function loadStore() {
+        let snapshot;
+        try {
+          snapshot = localStorage.getItem(KEY);
+        } catch {
+          storageAvailable = false;
+          return emptyStore();
+        }
+        try {
+          const saved = JSON.parse(snapshot);
+          if (Array.isArray(saved?.orders) && Array.isArray(saved?.logs))
+            return saved;
+        } catch {
+          // Discard an invalid local snapshot.
+        }
+        return emptyStore();
+      }
+
+      let store = loadStore();
+      let view = "kiosk";
+      let step = "idle";
+      let lang = isChinese
+        ? /^zh-(tw|hk|mo|hant)/i.test(navigator.language)
+          ? "zh-TW"
+          : "zh-CN"
+        : "en";
+      let fault = "NORMAL";
+      let session = null;
+      let consent = false;
+      let digital = false;
+      let report = null;
+      let busy = false;
+      const dict = {
+        ja: {
+          brand: "手相体験",
+          site: "観光体験 · サンプル会場",
+          hero: "手のひらから、<br>あなたを知る旅へ。",
+          intro:
+            "両手の特徴を読み取り、あなただけの一枚に。<br>旅の思い出を、鑑定書として持ち帰れます。",
+          start: "体験をはじめる",
+          minutes: "約90秒 / 印刷つき",
+          culture:
+            "手相文化にもとづく体験です。将来や健康を保証するものではありません。",
+          next: "次へ",
+          back: "戻る",
+          language: "言語を選んでください",
+          introTitle: "体験の前に",
+          introLead: "このデモは合成サンプルで端末の動作を再現します。",
+          consent: "デモであることを確認しました。",
+          digital: "終了後にデジタルレポートの見本を表示する（任意）",
+          privacy: "カメラを起動せず、手や顔の画像を取得しません。",
+          package: "あなたの手相鑑定書",
+          packageLead: "両手の特徴・3つのキーワード・日々のヒントを一枚に。",
+          packageItems:
+            "右手と左手を順番に読み取り<br>手の特徴に基づく解説<br>その場で鑑定書を印刷",
+          pay: "お支払い",
+          payLead: "これは操作確認用のデモです。実際の請求はありません。",
+          remaining: "お支払い残額",
+          cash: "模擬硬貨を投入",
+          epay: "電子決済をシミュレーション",
+          scanR: "右手を読み取ります",
+          scanL: "左手を読み取ります",
+          scanLead: "手のひらをカメラに向け、ガイドに合わせてください。",
+          capture: "サンプルで読み取りを確認",
+          synthetic: "固定サンプル / 実際の掌紋検出ではありません",
+          quality: "画質チェック",
+          position: "位置",
+          exposure: "明るさ",
+          clarity: "鮮明さ",
+          side: "対象の手",
+          pass: "確認済（デモ）",
+          analysis: "鑑定書を作成しています",
+          analysisLead: "特徴の確認 → 文化的解釈 → 文章の整形",
+          result: "手のひらに見つけた、3つの視点。",
+          resultLead: "この表示は固定のデモ用特徴から生成した例です。",
+          keys: ["考える力", "柔らかな視点", "自分のペース"],
+          message:
+            "物事をひとつの角度だけで決めず、いくつかの見方を試してみる。そんな過ごし方を、今日の小さなヒントにしてみてください。",
+          print: "鑑定書を印刷する",
+          printing: "鑑定書をお届けします",
+          finish: "鑑定書をお受け取りください",
+          finishLead: "ありがとうございました。どうぞ、よい旅を。",
+          new: "次の体験へ",
+          mobile: "デジタル鑑定書の見本",
+          cancel: "キャンセル（デモ返金）",
+          paper: "用紙の補充を待っています",
+          paperLead:
+            "お支払いと鑑定結果は保持されています。再度のお支払いは不要です。",
+          restore: "用紙を補充して再開（デモ）",
+          unknown: "状況を確認しています",
+          unknownLead: "二重の請求・印刷を避けるため、自動で繰り返しません。",
+          support: "スタッフへお問い合わせください",
+          retry: "もう一度読み取る",
+          bad: "画像を十分に確認できませんでした",
+          badLead:
+            "読み取れない線を推測で補うことはありません。手の向きや位置をご確認ください。",
+          ready: "準備完了",
+          priceNote: "表示価格は検証用設定",
+          offline: "オフライン / 印刷のみ",
+          noQr: "このローカル見本は公開URLではありません。実際のQRは発行していません。",
+        },
+        "zh-CN": {
+          brand: "手相体验",
+          site: "文化体验 · 样例场地",
+          hero: "从手心出发，<br>认识另一个自己。",
+          intro:
+            "依次读取双手特征，形成属于你的一页。<br>让这次旅行，留下可以带走的纪念。",
+          start: "开始体验",
+          minutes: "约90秒 / 含打印",
+          culture: "本服务为传统手相文化体验，不保证未来、健康或财富结果。",
+          next: "下一步",
+          back: "返回",
+          language: "请选择语言",
+          introTitle: "体验之前",
+          introLead: "本演示用合成样例模拟自助终端的操作流程。",
+          consent: "我已了解这是一次模拟体验。",
+          digital: "在完成后显示数字报告预览入口（可选）",
+          privacy: "演示不会调用摄像头或采集手部、人脸图像。",
+          package: "你的一份手相鉴定书",
+          packageLead: "双手特征、三个关键词和行动建议，在一张报告中呈现。",
+          packageItems:
+            "右手、左手依次读取<br>依据可见特征作文化解释<br>现场打印一份鉴定书",
+          pay: "支付体验费用",
+          payLead: "当前为交互演示，不发生真实扣款。",
+          remaining: "待付金额",
+          cash: "投入模拟硬币",
+          epay: "模拟电子支付",
+          scanR: "读取右手",
+          scanL: "读取左手",
+          scanLead: "掌心朝向摄像头，按画面提示调整位置。",
+          capture: "使用固定样例模拟采集",
+          synthetic: "固定样例 / 并非真实掌纹检测",
+          quality: "图像质量检查",
+          position: "位置",
+          exposure: "曝光",
+          clarity: "清晰度",
+          side: "当前手别",
+          pass: "示例合格",
+          analysis: "正在生成你的鉴定书",
+          analysisLead: "特征核对 → 文化规则解释 → 语言整理",
+          result: "从手心，看见三个认识自己的视角。",
+          resultLead: "以下为固定演示特征产生的示例内容。",
+          keys: ["审慎思考", "多元视角", "自主节奏"],
+          message:
+            "先不急着给事情下结论，试着从不同角度观察，再按自己的节奏行动。把这一点作为今天的小提醒，而不是对未来的保证。",
+          print: "打印鉴定书",
+          printing: "准备交付鉴定书",
+          finish: "请取走你的鉴定书",
+          finishLead: "体验结束，祝旅途愉快。",
+          new: "返回待机",
+          mobile: "查看数字报告样例",
+          cancel: "取消并模拟退回已付金额",
+          paper: "等待补充打印纸",
+          paperLead: "付款和原报告均已保存。无需重新支付，也不重新分析。",
+          restore: "模拟补纸并继续打印",
+          unknown: "正在核对实际结果",
+          unknownLead: "为了避免重复扣款或重复打印，不自动重试。",
+          support: "请联系现场服务人员",
+          retry: "重新采集",
+          bad: "暂时无法确认图像特征",
+          badLead: "系统不会将看不清的掌纹编造成已识别。请调整手部位置。",
+          ready: "设备准备就绪",
+          priceNote: "当前价格仅供测试",
+          offline: "离线 / 仅纸质报告",
+          noQr: "这是本地报告样例，不是公开网页；未生成不可用的假二维码。",
+        },
+        "zh-TW": {
+          brand: "手相體驗",
+          site: "文化體驗 · 範例場地",
+          hero: "從手心出發，<br>認識另一個自己。",
+          intro:
+            "依序讀取雙手特徵，形成屬於你的一頁。<br>讓這次旅行，留下可以帶走的紀念。",
+          start: "開始體驗",
+          minutes: "約90秒 / 含列印",
+          culture: "本服務為傳統手相文化體驗，不保證未來、健康或財富結果。",
+          next: "下一步",
+          back: "返回",
+          language: "請選擇語言",
+          introTitle: "體驗之前",
+          introLead: "本示範用合成範例模擬自助終端的操作流程。",
+          consent: "我已了解這是一次模擬體驗。",
+          digital: "在完成後顯示數位報告預覽入口（選填）",
+          privacy: "示範不會使用相機或擷取手部、臉部影像。",
+          package: "你的一份手相鑑定書",
+          packageLead: "雙手特徵、三個關鍵詞和行動建議，在一張報告中呈現。",
+          packageItems:
+            "右手、左手依序讀取<br>依據可見特徵作文化解釋<br>現場列印一份鑑定書",
+          pay: "支付體驗費用",
+          payLead: "目前為互動示範，不會實際扣款。",
+          remaining: "待付金額",
+          cash: "投入模擬硬幣",
+          epay: "模擬電子支付",
+          scanR: "讀取右手",
+          scanL: "讀取左手",
+          scanLead: "掌心朝向鏡頭，依照提示調整位置。",
+          capture: "使用固定範例模擬擷取",
+          synthetic: "固定範例 / 並非實際掌紋偵測",
+          quality: "影像品質檢查",
+          position: "位置",
+          exposure: "曝光",
+          clarity: "清晰度",
+          side: "目前手別",
+          pass: "範例合格",
+          analysis: "正在產生你的鑑定書",
+          analysisLead: "特徵核對 → 文化規則解釋 → 語言整理",
+          result: "從手心，看見三個認識自己的視角。",
+          resultLead: "以下為固定示範特徵產生的範例內容。",
+          keys: ["審慎思考", "多元視角", "自主節奏"],
+          message:
+            "先不急著為事情下結論，試著從不同角度觀察，再按自己的節奏行動。把這一點當作今天的小提醒，而非對未來的保證。",
+          print: "列印鑑定書",
+          printing: "準備交付鑑定書",
+          finish: "請取走你的鑑定書",
+          finishLead: "體驗結束，祝旅途愉快。",
+          new: "返回待機",
+          mobile: "查看數位報告範例",
+          cancel: "取消並模擬退回已付金額",
+          paper: "等待補充列印紙",
+          paperLead: "付款和原始報告均已保存。無須重新支付，也不重新分析。",
+          restore: "模擬補紙並繼續列印",
+          unknown: "正在核對實際結果",
+          unknownLead: "為避免重複扣款或列印，不自動重試。",
+          support: "請聯絡現場服務人員",
+          retry: "重新擷取",
+          bad: "暫時無法確認影像特徵",
+          badLead: "系統不會將看不清的掌紋編造成已辨識。請調整手部位置。",
+          ready: "設備準備就緒",
+          priceNote: "目前價格僅供測試",
+          offline: "離線 / 僅紙本報告",
+          noQr: "這是本機報告範例，並非公開網頁；未產生無效的假QR碼。",
+        },
+        en: {
+          brand: "Palm Reading",
+          site: "CULTURAL EXPERIENCE · DEMO VENUE",
+          hero: "A little journey,<br>in the palm of your hand.",
+          intro:
+            "Explore the visible features of both hands.<br>Take home a personal keepsake from your visit.",
+          start: "Begin your experience",
+          minutes: "About 90 seconds / Printed keepsake",
+          culture:
+            "A cultural experience, not a guarantee of future, health or financial outcomes.",
+          next: "Continue",
+          back: "Back",
+          language: "Choose your language",
+          introTitle: "Before we begin",
+          introLead: "Use a synthetic sample to try the kiosk flow.",
+          consent: "I understand this is a simulated experience.",
+          digital: "Show the report preview after the session (optional)",
+          privacy:
+            "The simulator works without a camera and collects no images.",
+          package: "Your palm reading keepsake",
+          packageLead:
+            "Features of both hands, three themes and a practical reflection.",
+          packageItems:
+            "Right and left hands, one at a time<br>Cultural interpretations of visible features<br>A printed report to take home",
+          pay: "Payment",
+          payLead: "Interactive demo only. No real payment is taken.",
+          remaining: "Remaining amount",
+          cash: "Insert a simulated coin",
+          epay: "Simulate electronic payment",
+          scanR: "Read your right hand",
+          scanL: "Read your left hand",
+          scanLead: "Face your palm toward the camera and follow the guide.",
+          capture: "Capture a fixed demo sample",
+          synthetic: "FIXED DEMO SAMPLE / Not real palm-line detection",
+          quality: "Image quality",
+          position: "Position",
+          exposure: "Exposure",
+          clarity: "Clarity",
+          side: "Hand",
+          pass: "Demo: passed",
+          analysis: "Preparing your keepsake",
+          analysisLead:
+            "Check features → Apply cultural rules → Format the text",
+          result: "Three perspectives from your palm.",
+          resultLead:
+            "This example is generated from fixed demonstration features.",
+          keys: ["Reflection", "Perspective", "Your own pace"],
+          message:
+            "Take a moment to consider more than one viewpoint before deciding. Use your own pace as a practical guide today, rather than treating this reflection as a prediction.",
+          print: "Print my keepsake",
+          printing: "Preparing your printed report",
+          finish: "Please collect your report",
+          finishLead: "Thank you. Enjoy the rest of your journey.",
+          new: "Return to welcome screen",
+          mobile: "View digital report example",
+          cancel: "Cancel and simulate a refund",
+          paper: "Waiting for printer paper",
+          paperLead:
+            "Your payment and original report are retained. Do not pay again.",
+          restore: "Simulate paper refill and resume",
+          unknown: "Checking the actual outcome",
+          unknownLead:
+            "We will not automatically repeat a payment or an uncertain print job.",
+          support: "Please contact the venue staff",
+          retry: "Try capturing again",
+          bad: "Image features could not be confirmed",
+          badLead:
+            "Unclear palm lines are not invented. Please adjust your hand position.",
+          ready: "Ready",
+          priceNote: "Test price only",
+          offline: "Offline / Paper report only",
+          noQr: "This is a local example, not a public web page. No nonfunctional QR code is shown.",
+        },
+        ko: {
+          brand: "손금 체험",
+          site: "문화 체험 · 샘플 장소",
+          hero: "손바닥에서 시작하는,<br>나를 알아가는 여행.",
+          intro:
+            "양손의 특징을 살펴보고 나만의 한 장으로.<br>여행의 추억을 감정서로 가져가세요.",
+          start: "체험 시작",
+          minutes: "약 90초 / 인쇄 포함",
+          culture:
+            "전통 손금 문화 체험이며 미래·건강·재산을 보장하지 않습니다.",
+          next: "다음",
+          back: "뒤로",
+          language: "언어를 선택하세요",
+          introTitle: "체험하기 전에",
+          introLead: "이 데모는 합성 샘플로 키오스크 흐름을 재현합니다.",
+          consent: "시뮬레이션임을 확인했습니다.",
+          digital: "완료 후 디지털 보고서 미리보기 표시 (선택 사항)",
+          privacy: "카메라를 켜거나 손과 얼굴 이미지를 수집하지 않습니다.",
+          package: "나만의 손금 감정서",
+          packageLead:
+            "양손의 특징, 세 가지 키워드와 일상의 힌트를 한 장에 담습니다.",
+          packageItems:
+            "오른손과 왼손을 차례로 촬영<br>확인된 특징에 따른 문화적 해석<br>현장에서 감정서 인쇄",
+          pay: "체험 요금 결제",
+          payLead: "현재는 조작 데모입니다. 실제 결제는 없습니다.",
+          remaining: "남은 금액",
+          cash: "모의 동전 넣기",
+          epay: "전자결제 시뮬레이션",
+          scanR: "오른손을 읽습니다",
+          scanL: "왼손을 읽습니다",
+          scanLead: "손바닥을 카메라로 향하고 안내에 맞춰 주세요.",
+          capture: "고정 샘플로 촬영 시뮬레이션",
+          synthetic: "고정 샘플 / 실제 손금 검출이 아닙니다",
+          quality: "이미지 품질",
+          position: "위치",
+          exposure: "밝기",
+          clarity: "선명도",
+          side: "현재 손",
+          pass: "데모 통과",
+          analysis: "감정서를 만들고 있습니다",
+          analysisLead: "특징 확인 → 문화 규칙 해석 → 문장 정리",
+          result: "손바닥에서 발견한 세 가지 관점.",
+          resultLead: "고정된 데모 특징으로 만든 예시입니다.",
+          keys: ["깊은 생각", "다양한 관점", "나만의 속도"],
+          message:
+            "성급하게 결론을 내리기보다 여러 관점에서 살펴보고 자신의 속도로 행동해 보세요. 미래에 대한 보장이 아닌 오늘의 작은 참고로 활용하세요.",
+          print: "감정서 인쇄",
+          printing: "인쇄된 감정서를 준비합니다",
+          finish: "감정서를 받아 주세요",
+          finishLead: "감사합니다. 즐거운 여행 되세요.",
+          new: "대기 화면으로",
+          mobile: "디지털 보고서 예시 보기",
+          cancel: "취소 및 모의 환불",
+          paper: "인쇄 용지 보충 대기 중",
+          paperLead: "결제와 원본 보고서는 보존됩니다. 다시 결제하지 마세요.",
+          restore: "용지 보충 후 재개 시뮬레이션",
+          unknown: "실제 결과를 확인하고 있습니다",
+          unknownLead:
+            "중복 결제나 인쇄를 방지하기 위해 자동 재시도하지 않습니다.",
+          support: "현장 직원에게 문의해 주세요",
+          retry: "다시 촬영",
+          bad: "이미지 특징을 확인할 수 없습니다",
+          badLead:
+            "불분명한 손금을 임의로 만들어내지 않습니다. 손의 위치를 조정해 주세요.",
+          ready: "준비 완료",
+          priceNote: "테스트용 가격",
+          offline: "오프라인 / 인쇄만 제공",
+          noQr: "공개 웹페이지가 아닌 로컬 예시입니다. 작동하지 않는 QR 코드는 표시하지 않습니다.",
+        },
+      };
+      const t = (key) => dict[lang][key] ?? dict.en[key] ?? key;
+      function persist() {
+        if (!storageAvailable) return;
+        try {
+          localStorage.setItem(KEY, JSON.stringify(store));
+        } catch {
+          storageAvailable = false;
+          toast(shell.storageUnavailable);
+        }
+      }
+      function log(type, detail = {}) {
+        store.logs.unshift({ at: new Date().toISOString(), type, ...detail });
+        store.logs = store.logs.slice(0, 300);
+        persist();
+      }
+      let toastTimer;
+      function toast(text) {
+        clearTimeout(toastTimer);
+        $("#toasts").innerHTML =
+          '<div class="toast">' + escapeHTML(text) + "</div>";
+        toastTimer = setTimeout(() => ($("#toasts").innerHTML = ""), 4200);
+      }
+      function modal(title, body) {
+        $("#overlay").innerHTML =
+          `<div class="modalveil"><div class="modal" role="dialog" aria-modal="true" aria-label="${escapeHTML(title)}"><h2>${escapeHTML(title)}</h2>${body}<div style="margin-top:20px;text-align:right"><button class="opbutton" onclick="closeModal()">${shell.close}</button></div></div></div>`;
+      }
+      function closeModal() {
+        $("#overlay").innerHTML = "";
+      }
+      function palm(left = false) {
+        return `<svg viewBox="0 0 330 380" aria-label="${escapeHTML(t("synthetic"))}" role="img"><g ${left ? 'transform="translate(330 0) scale(-1 1)"' : ""} fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M108 345 C109 319 101 299 87 280 L38 206 Q25 183 38 173 Q48 164 61 178 L91 217 L111 57 Q110 29 128 29 Q143 30 146 57 L157 169 L162 38 Q164 14 180 18 Q196 20 195 47 L193 170 L211 61 Q216 38 231 43 Q245 48 239 75 L224 192 L250 117 Q258 96 271 104 Q286 112 274 138 L253 223 Q244 267 223 295 L214 345 Z" fill="#e6dac535" stroke="#7d8977" stroke-width="2"/><path d="M92 207 Q136 183 158 210 Q184 259 143 314" stroke="#ad8351" stroke-width="2.4"/><path d="M110 206 Q154 229 221 246" stroke="#668676" stroke-width="2.4"/><path d="M115 185 Q168 175 229 197" stroke="#b2705a" stroke-width="2.4"/><path d="M181 303 Q176 263 184 224" stroke="#98958a" stroke-width="1.7" stroke-dasharray="4 5"/><circle cx="144" cy="215" r="4" fill="#ad8351" stroke="none"/><circle cx="195" cy="236" r="4" fill="#668676" stroke="none"/><circle cx="190" cy="184" r="4" fill="#b2705a" stroke="none"/><path d="M140 350H214" stroke="#bbc2b3"/></g></svg>`;
+      }
+      function stagePalm(left = false) {
+        return `<div class="palmstage">${palm(left)}<div class="demo-marker">${t("synthetic")}</div></div>`;
+      }
+      const steps = [
+        "idle",
+        "language",
+        "consent",
+        "package",
+        "pay",
+        "right",
+        "left",
+        "analysis",
+        "result",
+        "print",
+        "done",
+      ];
+      function render() {
+        document.documentElement.lang =
+          view === "kiosk" ? lang : isChinese ? "zh-CN" : "en";
+        const views = [
+          ["kiosk", shell.kiosk],
+          ["log", shell.log],
+          ["report", shell.report],
+        ];
+        const scenarios = [
+          ["NORMAL", shell.normal],
+          ["OFFLINE", shell.offline],
+          ["AI_TIMEOUT", shell.timeout],
+          ["NO_PAPER", shell.paper],
+          ["PAYMENT_UNKNOWN", shell.paymentUnknown],
+          ["PRINT_UNKNOWN", shell.printUnknown],
+          ["LOW_QUALITY", shell.quality],
+        ];
+        $("#app").innerHTML = `
+          <header class="toolbar">
+            <div class="brand">Kiosk Flow Simulator</div>
+            <nav class="nav">
+              ${views
+                .map(
+                  ([value, label]) => `
+                <button class="${view === value ? "on" : ""}" aria-pressed="${view === value}"
+                  onclick="setView('${value}')">${label}</button>
+              `,
+                )
+                .join("")}
+            </nav>
+            <span class="labtag">${shell.demo}</span>
+          </header>
+          <section class="labbar">
+            <label for="fault"><b>${shell.scenario}</b></label>
+            <select id="fault" onchange="setFault(this.value)">
+              ${scenarios
+                .map(
+                  ([value, label]) => `
+                <option value="${value}" ${fault === value ? "selected" : ""}>${label}</option>
+              `,
+                )
+                .join("")}
+            </select>
+            <button class="smallbtn" onclick="resetExperience()">${shell.reset}</button>
+          </section>
+          ${view === "kiosk" ? kiosk() : view === "report" ? mobileReport() : sessionLog()}
+        `;
+      }
+      function setView(v) {
+        view = v;
+        render();
+      }
+      function setFault(v) {
+        fault = v;
+        if (v === "OFFLINE" && !session) digital = false;
+        log("DEMO_FAULT_CHANGED", { value: v });
+        render();
+      }
+      function resetExperience() {
+        if (
+          session &&
+          (session.status === "PAYMENT_UNKNOWN" ||
+            session.print_status === "UNKNOWN")
+        ) {
+          modal(shell.unknownTitle, `<p>${shell.unknownReset}</p>`);
+          return;
+        }
+        if (
+          session &&
+          session.paid > 0 &&
+          !["done", "cancelled"].includes(step)
+        ) {
+          modal(
+            shell.paidTitle,
+            `<p>${shell.paidReset}</p><button class="opbutton" onclick="refundAndReset()">${shell.refundReset}</button>`,
+          );
+          return;
+        }
+        session = null;
+        report = null;
+        step = "idle";
+        consent = false;
+        digital = false;
+        busy = false;
+        render();
+      }
+      function refundAndReset() {
+        if (
+          session &&
+          (session.status === "PAYMENT_UNKNOWN" ||
+            session.print_status === "UNKNOWN")
+        ) {
+          modal(shell.unknownTitle, `<p>${shell.unknownReset}</p>`);
+          return;
+        }
+        if (session) {
+          session.refunded = session.paid;
+          session.status = "REFUNDED";
+          saveSession();
+          log("DEMO_REFUND", { order_id: session.id, amount: session.paid });
+        }
+        closeModal();
+        session = null;
+        report = null;
+        step = "idle";
+        consent = false;
+        digital = false;
+        busy = false;
+        render();
+      }
+      function go(s) {
+        step = s;
+        render();
+      }
+      function selectLang(l) {
+        lang = l;
+        consent = false;
+        digital = false;
+        go("consent");
+      }
+      function saveSession() {
+        if (!session) return;
+        let idx = store.orders.findIndex((x) => x.id === session.id);
+        if (idx >= 0) store.orders[idx] = JSON.parse(JSON.stringify(session));
+        else store.orders.unshift(JSON.parse(JSON.stringify(session)));
+        persist();
+      }
+      function openPayment() {
+        if (fault === "NO_PAPER") {
+          toast(shell.noPaper);
+          return;
+        }
+        session = {
+          id: uid("DEMO"),
+          created: new Date().toISOString(),
+          language: lang,
+          price: PRICE,
+          paid: 0,
+          refunded: 0,
+          status: "PAYMENT_PENDING",
+          digital: digital,
+          hands: [],
+          report_id: null,
+          print_status: "NOT_CREATED",
+          sample: true,
+        };
+        saveSession();
+        log("SESSION_CREATED", { order_id: session.id });
+        go("pay");
+      }
+      function insertCoin(amount) {
+        if (!session || step !== "pay" || busy) return;
+        if (fault === "NO_PAPER") {
+          toast(shell.noPaper);
+          return;
+        }
+        if (session.paid + amount > session.price) {
+          toast(shell.overpayment);
+          return;
+        }
+        session.paid += amount;
+        saveSession();
+        log("DEMO_COIN_CREDIT", { order_id: session.id, amount });
+        if (session.paid === session.price) {
+          session.status = "PAID";
+          saveSession();
+          go("right");
+        } else render();
+      }
+      function electronicPay() {
+        if (!session || step !== "pay" || busy) return;
+        if (session.paid > 0) {
+          toast(shell.cashStarted);
+          return;
+        }
+        if (fault === "OFFLINE") {
+          toast(shell.offlinePayment);
+          return;
+        }
+        if (fault === "NO_PAPER") {
+          toast(shell.noPaper);
+          return;
+        }
+        if (fault === "PAYMENT_UNKNOWN") {
+          session.status = "PAYMENT_UNKNOWN";
+          saveSession();
+          go("payment_unknown");
+          return;
+        }
+        session.paid = session.price;
+        session.status = "PAID";
+        saveSession();
+        log("DEMO_PAYMENT_CONFIRMED", { order_id: session.id });
+        go("right");
+      }
+      function capture() {
+        if (busy || !session || !["right", "left"].includes(step)) return;
+        if (fault === "LOW_QUALITY") {
+          go("quality_error");
+          return;
+        }
+        busy = true;
+        render();
+        const hand = step;
+        const activeSession = session;
+        setTimeout(() => {
+          if (session !== activeSession) return;
+          busy = false;
+          if (!session.hands.includes(hand)) session.hands.push(hand);
+          saveSession();
+          log("SYNTHETIC_CAPTURE", { order_id: session.id, hand });
+          if (hand === "right") go("left");
+          else analyse();
+        }, 1100);
+      }
+      function analyse() {
+        const activeSession = session;
+        go("analysis");
+        setTimeout(() => {
+          if (session !== activeSession) return;
+          const rid = uid("RPT");
+          report = {
+            id: rid,
+            language: lang,
+            keywords: [...t("keys")],
+            message: t("message"),
+            mode:
+              fault === "AI_TIMEOUT" || fault === "OFFLINE"
+                ? "LOCAL_TEMPLATE"
+                : "DEMO_TEMPLATE",
+            is_demo: true,
+          };
+          session.report_id = rid;
+          session.report = report;
+          session.status = "REPORT_FROZEN";
+          saveSession();
+          log("REPORT_FROZEN", { order_id: session.id, report_id: rid });
+          go("result");
+        }, 1300);
+      }
+      function beginPrint() {
+        if (!session || !report || session.print_status === "PRINTING") return;
+        if (session.print_status === "PRINTED") {
+          go("done");
+          return;
+        }
+        if (session.print_status === "UNKNOWN") {
+          go("print_unknown");
+          return;
+        }
+        if (fault === "NO_PAPER") {
+          session.print_status = "WAITING_FOR_PAPER";
+          saveSession();
+          go("paper_error");
+          return;
+        }
+        if (fault === "PRINT_UNKNOWN") {
+          session.print_status = "UNKNOWN";
+          session.status = "DELIVERY_RECONCILIATION";
+          saveSession();
+          go("print_unknown");
+          return;
+        }
+        session.print_status = "PRINTING";
+        saveSession();
+        const activeSession = session;
+        go("print");
+        setTimeout(() => {
+          if (session !== activeSession) return;
+          session.print_status = "PRINTED";
+          session.status = "COMPLETED";
+          saveSession();
+          log("DEMO_PRINT_CONFIRMED", {
+            order_id: session.id,
+            report_id: session.report_id,
+          });
+          go("done");
+        }, 1200);
+      }
+      function resumePaper() {
+        fault = "NORMAL";
+        beginPrint();
+      }
+      function retryCapture() {
+        fault = "NORMAL";
+        go(session?.hands.includes("right") ? "left" : "right");
+      }
+      function reconcileDemo(kind) {
+        const label =
+          kind === "payment" ? shell.confirmPayment : shell.confirmPrint;
+        modal(
+          shell.reconcile,
+          `<p>${shell.reconcileHelp}</p>
+          <button class="opbutton" onclick="confirmReconcile('${kind}')">${label}</button>`,
+        );
+      }
+      function confirmReconcile(kind) {
+        if (!session) return;
+        if (kind === "payment" && session.status === "PAYMENT_UNKNOWN") {
+          session.paid = session.price;
+          session.status = "PAID";
+          go("right");
+        } else if (kind === "print" && session.print_status === "UNKNOWN") {
+          session.print_status = "PRINTED";
+          session.status = "COMPLETED";
+          go("done");
+        } else {
+          return;
+        }
+        saveSession();
+        log("DEMO_MANUAL_RECONCILIATION", { kind, order_id: session.id });
+        closeModal();
+      }
+      function kiosk() {
+        return `<main class="viewport"><div class="kiosk"><div class="khead"><div class="logo"><span class="sig">掌</span>${t("brand")}</div><div class="site">${t("site")}<br><span style="font-size:.8cqw">${fault === "OFFLINE" ? t("offline") : "PALM CULTURE / SAMPLE EDITION"}</span></div></div><div class="content">${kioskContent()}</div><div class="kfoot"><span>${t("culture")}</span><div class="stepdots">${steps
+          .slice(1)
+          .map(
+            (s, i) =>
+              `<i class="${steps.indexOf(step) > i ? "active" : ""}"></i>`,
+          )
+          .join(
+            "",
+          )}</div><b>DEMO / ${String(steps.indexOf(step)).padStart(2, "0")}</b></div></div></main>`;
+      }
+      function reportMini() {
+        let r = report || { keywords: t("keys"), message: t("message") };
+        return `<div class="report-mini"><small>SAMPLE / NOT FOR SALE</small><h3>${t("brand")}<br>鑑定書</h3><div class="lines"></div>${palm()}<div>${r.keywords.map(escapeHTML).join(" · ")}</div><div class="lines"></div><p>${escapeHTML(r.message)}</p><div class="codebox">DEMO / QR発行なし</div></div>`;
+      }
+      function kioskContent() {
+        switch (step) {
+          case "idle":
+            return `<div class="hero"><div><div class="eyebrow">A KEEPSAKE FROM YOUR JOURNEY</div><h1>${t("hero")}</h1><p>${t("intro")}</p><div class="actions"><button class="primary" onclick="go('language')">${t("start")} <span>↗</span></button></div><p style="font-size:.95cqw">${PRICE}円 · ${t("minutes")}<br>${t("priceNote")}</p></div>${stagePalm()}</div>`;
+          case "language":
+            return `<h1 class="page-title">言語を選んでください</h1><p class="lead">Choose your language · 请选择语言 · 請選擇語言 · 언어 선택</p><div class="langgrid">${[
+              ["ja", "日本語", "Japanese"],
+              ["en", "English", "英语"],
+              ["zh-CN", "简体中文", "Chinese / Simplified"],
+              ["zh-TW", "繁體中文", "Chinese / Traditional"],
+              ["ko", "한국어", "Korean"],
+            ]
+              .map(
+                ([id, name, sub]) =>
+                  `<button class="langbtn" onclick="selectLang('${id}')">${name}<small>${sub}</small></button>`,
+              )
+              .join("")}</div>`;
+          case "consent":
+            return `<h1 class="page-title">${t("introTitle")}</h1><p class="lead">${t("introLead")}</p><div class="grid2"><div class="card"><div class="eyebrow">PRIVACY BY DESIGN</div><p class="note">${t("privacy")}</p><label class="checkrow"><input type="checkbox" id="consent" ${consent ? "checked" : ""} onchange="consent=this.checked;render()"><span>${t("consent")}</span></label><label class="checkrow"><input type="checkbox" id="digital" ${digital ? "checked" : ""} ${fault === "OFFLINE" ? "disabled" : ""} onchange="digital=this.checked;render()"><span>${t("digital")}</span></label></div><div class="card"><div class="eyebrow">A CULTURAL EXPERIENCE</div><p style="font-size:1.5cqw;line-height:1.8">${t("culture")}</p><p class="note">${t("synthetic")}</p></div></div><div class="actions"><button class="secondary" onclick="go('language')">${t("back")}</button><button class="primary" ${!consent ? "disabled" : ""} onclick="go('package')">${t("next")} →</button></div>`;
+          case "package":
+            return `<h1 class="page-title">${t("package")}</h1><p class="lead">${t("packageLead")}</p><div class="grid2"><div class="card"><div class="eyebrow">STANDARD EXPERIENCE</div><div class="price">${PRICE}<small> 円 / ${t("priceNote")}</small></div><div class="device-list">${t("packageItems")}</div><div class="actions"><button class="primary" onclick="openPayment()">${t("next")} →</button><button class="secondary" onclick="go('consent')">${t("back")}</button></div></div>${reportMini()}</div>`;
+          case "pay":
+            return `<h1 class="page-title">${t("pay")}</h1><p class="lead">${t("payLead")}</p><div class="grid2"><div class="card"><div class="note">${t("remaining")}</div><div class="price">${session.price - session.paid}<small> 円</small></div><div class="note">${t("cash")}</div><div class="coinrow"><button class="coin" onclick="insertCoin(500)">500</button><button class="coin" onclick="insertCoin(100)">100</button></div><p class="note">JPY · DEMO ${session.paid} / ${session.price}</p></div><div class="card"><div class="eyebrow">CASHLESS / SIMULATOR</div><p class="note">${fault === "OFFLINE" ? t("offline") : t("ready")}</p><button class="primary" ${fault === "OFFLINE" ? "disabled" : ""} onclick="electronicPay()">${t("epay")}</button><div class="actions"><button class="secondary" onclick="refundAndReset()">${t("cancel")}</button></div></div></div>`;
+          case "right":
+          case "left":
+            return `<h1 class="page-title">${step === "right" ? t("scanR") : t("scanL")}</h1><p class="lead">${t("scanLead")}</p><div class="grid2"><div class="scanbox">${stagePalm(step === "left")}${busy ? '<div class="scanline"></div>' : ""}</div><div><div class="eyebrow">${step === "right" ? "01 / 02" : "02 / 02"} · ${t("quality")}</div><div class="metrics">${["position", "exposure", "clarity", "side"].map((k) => `<div class="metric">${t(k)}<b>${t("pass")}</b></div>`).join("")}</div><p class="note">${t("synthetic")}</p><div class="actions"><button class="primary" ${busy ? "disabled" : ""} onclick="capture()">${t("capture")}</button></div></div></div>`;
+          case "analysis":
+            return `<div class="hero"><div><div class="eyebrow">INTERPRETATION / DEMO</div><h1 style="font-size:2.7cqw">${t("analysis")}</h1><p>${t("analysisLead")}</p><div class="progress"><span></span></div><p>${t("synthetic")}</p></div>${stagePalm()}</div>`;
+          case "result":
+            return `<h1 class="page-title">${t("result")}</h1><p class="lead">${t("resultLead")}</p><div class="grid2"><div><div class="keywords">${report.keywords.map((k) => `<span class="keyword">${escapeHTML(k)}</span>`).join("")}</div><p style="font-size:1.35cqw;line-height:1.95">${escapeHTML(report.message)}</p><p class="note">REPORT ${escapeHTML(report.id)} / ${report.mode}</p><button class="primary" onclick="beginPrint()">${t("print")} →</button></div>${reportMini()}</div>`;
+          case "print":
+            return `<div class="hero"><div><div class="eyebrow">PRINT DELIVERY / SIMULATOR</div><h1 style="font-size:2.8cqw">${t("printing")}</h1><div class="progress"><span></span></div><p>${t("support")}</p></div>${reportMini()}</div>`;
+          case "done":
+            return `<div class="hero"><div><div class="eyebrow">YOUR KEEPSAKE IS READY</div><h1 style="font-size:2.8cqw">${t("finish")}</h1><p>${t("finishLead")}</p><div class="actions"><button class="primary" onclick="resetExperience()">${t("new")}</button></div>${session.digital && fault !== "OFFLINE" ? `<div class="actions"><button class="secondary" onclick="setView('report')">${t("mobile")}</button></div>` : ""}<p style="font-size:.85cqw">${t("noQr")}</p></div>${reportMini()}</div>`;
+          case "paper_error":
+            return errorPage(
+              t("paper"),
+              t("paperLead"),
+              `<button class="primary" onclick="resumePaper()">${t("restore")}</button>`,
+              "WAITING_FOR_PAPER",
+            );
+          case "quality_error":
+            return errorPage(
+              t("bad"),
+              t("badLead"),
+              `<button class="primary" onclick="retryCapture()">${t("retry")}</button><button class="secondary" onclick="refundAndReset()">${t("cancel")}</button>`,
+              "QUALITY_REJECTED",
+            );
+          case "payment_unknown":
+            return errorPage(
+              t("unknown"),
+              t("unknownLead"),
+              `<button class="secondary" onclick="reconcileDemo('payment')">${t("support")} / DEMO</button>`,
+              "PAYMENT_UNKNOWN",
+            );
+          case "print_unknown":
+            return errorPage(
+              t("unknown"),
+              t("unknownLead"),
+              `<button class="secondary" onclick="reconcileDemo('print')">${t("support")} / DEMO</button>`,
+              "PRINT_UNKNOWN",
+            );
+          default:
+            return "";
+        }
+      }
+      function errorPage(title, lead, buttons, code) {
+        return `<div class="hero"><div><div class="eyebrow">SERVICE RECOVERY / ${code}</div><h1 style="font-size:2.7cqw">${title}</h1><p>${lead}</p><div class="actions">${buttons}</div><p style="font-size:.95cqw">${session?.id || ""}<br>${session?.report_id || ""}</p></div><div class="card"><p style="font-size:1.45cqw;line-height:1.8">${t("support")}</p><div class="codebox">${code}<br>PAYMENT: ${session?.paid || 0} JPY<br>REPORT: ${session?.report_id || "NOT_GENERATED"}<br>RETRY: GUARDED</div></div></div>`;
+      }
+      function sessionLog() {
+        const orders = store.orders
+          .slice(0, 30)
+          .map(
+            (order) => `
+          <tr>
+            <td>${escapeHTML(order.id)}</td>
+            <td>${escapeHTML(order.paid)} / ${escapeHTML(order.refunded)} JPY</td>
+            <td>${escapeHTML(order.status)}</td>
+            <td>${escapeHTML(order.print_status)}</td>
+          </tr>
+        `,
+          )
+          .join("");
+        const events = store.logs
+          .slice(0, 30)
+          .map(
+            (event) => `
+          <tr>
+            <td>${escapeHTML(event.at)}</td>
+            <td>${escapeHTML(event.type)}</td>
+            <td>${escapeHTML(event.order_id ?? event.value ?? "—")}</td>
+          </tr>
+        `,
+          )
+          .join("");
+        return `
+          <main class="session-log">
+            <div class="ophead">
+              <div><h2>${shell.logTitle}</h2>
+                <p>${storageAvailable ? shell.logCopy : shell.storageUnavailable}</p>
+              </div>
+              <div>
+                <button class="smallbtn" onclick="exportDemo()">${shell.export}</button>
+                <button class="smallbtn" onclick="clearDemo()">${shell.clear}</button>
+              </div>
+            </div>
+            <section class="panel"><h3>${shell.orders}</h3>
+              ${
+                orders
+                  ? `<div class="tablewrap"><table>
+                <thead><tr><th scope="col">${shell.order}</th><th scope="col">${shell.paid}</th>
+                  <th scope="col">${shell.state}</th><th scope="col">${shell.printing}</th></tr></thead>
+                <tbody>${orders}</tbody>
+              </table></div>`
+                  : `<p>${shell.empty}</p>`
+              }
+            </section>
+            <section class="panel"><h3>${shell.events}</h3>
+              ${
+                events
+                  ? `<div class="tablewrap"><table>
+                <thead><tr><th scope="col">${shell.time}</th><th scope="col">${shell.event}</th>
+                  <th scope="col">${shell.reference}</th></tr></thead>
+                <tbody>${events}</tbody>
+              </table></div>`
+                  : `<p>${shell.empty}</p>`
+              }
+            </section>
+          </main>
+        `;
+      }
+      function exportDemo() {
+        const archive = new Blob([JSON.stringify(store, null, 2)], {
+          type: "application/json",
+        });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(archive);
+        link.download = "kiosk-simulation.json";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+      function clearDemo() {
+        modal(
+          shell.clearTitle,
+          `<p>${shell.clearHelp}</p>
+          <button class="opbutton" onclick="confirmClear()">${shell.clear}</button>`,
+        );
+      }
+      function confirmClear() {
+        store = emptyStore();
+        session = null;
+        report = null;
+        step = "idle";
+        consent = false;
+        digital = false;
+        busy = false;
+        fault = "NORMAL";
+        persist();
+        closeModal();
+        render();
+      }
+      function mobileReport() {
+        const shownReport = report ??
+          store.orders.find((order) => order.report)?.report ?? {
+            keywords: dict[lang].keys,
+            message: dict[lang].message,
+            language: lang,
+            id: "DEMO-REPORT-SAMPLE",
+          };
+        const copy = dict[shownReport.language] ?? dict.en;
+        return `
+          <main class="phonewrap">
+            <section class="phoneintro">
+              <h2>${shell.reportTitle}</h2>
+              <p>${shell.reportHelp}</p>
+              <button class="opbutton" onclick="setView('kiosk')">${shell.back}</button>
+            </section>
+            <article class="phone" lang="${escapeHTML(shownReport.language)}">
+              <h2>${copy.brand}</h2>
+              <span class="badge warn">${shell.demo} · ${escapeHTML(shownReport.language)}</span>
+              <div style="height:190px;display:flex;justify-content:center;margin:10px 0">${palm()}</div>
+              <div class="section"><h3>${shownReport.keywords.map(escapeHTML).join(" · ")}</h3>
+                <p>${escapeHTML(shownReport.message)}</p>
+              </div>
+              <div class="section"><p>${copy.culture}</p><p>${copy.synthetic}</p></div>
+              <div class="section"><small class="muted">${escapeHTML(shownReport.id)}</small></div>
+            </article>
+          </main>
+        `;
+      }
+      render();
+    </script>
+  </body>
+</html>
